@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Info Secure</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.container {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  width: 95%;
+  max-width: 500px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+h2 { text-align: center; }
+
+input, textarea {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+button {
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.btn-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.save-btn { background: #4CAF50; color: white; width: 48%; }
+.pdf-btn { background: #2196F3; color: white; width: 48%; }
+.logout-btn { background: red; color: white; width: 100%; }
+
+.note {
+  font-size: 12px;
+  text-align: center;
+  color: gray;
+  margin-top: 10px;
+}
+
+#preview {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: none;
+  margin: 10px auto;
+  border: 1px solid #ccc;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="lockScreen">
+  <h2>ЁЯФР Secure Access</h2>
+  <input type="password" id="passwordInput" placeholder="Enter Password">
+  <button onclick="checkPassword()">Unlock</button>
+  <p class="note">First time? Enter password to set it.</p>
+</div>
+
+<div class="container" id="mainApp" style="display:none;">
+  <h2>Personal Information</h2>
+
+  <input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)">
+  <img id="preview">
+
+  <input type="text" id="fullName" placeholder="Full Name">
+  <input type="text" id="phone" placeholder="Phone Number">
+  <input type="email" id="email" placeholder="Email">
+  <textarea id="address" placeholder="Address"></textarea>
+  <input type="text" id="idNumber" placeholder="ID / Aadhaar / Passport">
+  <textarea id="otherInfo" placeholder="Other Info"></textarea>
+
+  <div class="btn-row">
+    <button class="save-btn" onclick="saveData()">Save</button>
+    <button class="pdf-btn" onclick="downloadPDF()">PDF</button>
+  </div>
+
+  <button class="logout-btn" onclick="logout()">Logout</button>
+
+  <p class="note">тЪая╕П Stored only on this device.</p>
+</div>
+
+<script>
+
+let photoData = "";
+
+// Password Check
+function checkPassword() {
+  const input = document.getElementById("passwordInput").value;
+  const savedPassword = localStorage.getItem("appPassword");
+
+  if (!savedPassword) {
+    localStorage.setItem("appPassword", input);
+    alert("Password Set Successfully!");
+    openApp();
+  } else {
+    if (input === savedPassword) {
+      openApp();
+    } else {
+      alert("Wrong Password!");
+    }
+  }
+}
+
+function openApp() {
+  document.getElementById("lockScreen").style.display = "none";
+  document.getElementById("mainApp").style.display = "block";
+  loadSavedData();
+}
+
+function logout() {
+  location.reload();
+}
+
+// Load Saved Info
+function loadSavedData() {
+  const saved = JSON.parse(localStorage.getItem("personalInfo"));
+  if (saved) {
+    document.getElementById("fullName").value = saved.fullName || "";
+    document.getElementById("phone").value = saved.phone || "";
+    document.getElementById("email").value = saved.email || "";
+    document.getElementById("address").value = saved.address || "";
+    document.getElementById("idNumber").value = saved.idNumber || "";
+    document.getElementById("otherInfo").value = saved.otherInfo || "";
+
+    if (saved.photo) {
+      photoData = saved.photo;
+      const preview = document.getElementById("preview");
+      preview.src = photoData;
+      preview.style.display = "block";
+    }
+  }
+}
+
+// Preview Photo
+function previewPhoto(event) {
+  const reader = new FileReader();
+  reader.onload = function() {
+    photoData = reader.result;
+    const preview = document.getElementById("preview");
+    preview.src = photoData;
+    preview.style.display = "block";
+  };
+  reader.readAsDataURL(event.target.files[0]);
+}
+
+// Save Data
+function saveData() {
+  const data = {
+    fullName: document.getElementById("fullName").value,
+    phone: document.getElementById("phone").value,
+    email: document.getElementById("email").value,
+    address: document.getElementById("address").value,
+    idNumber: document.getElementById("idNumber").value,
+    otherInfo: document.getElementById("otherInfo").value,
+    photo: photoData
+  };
+
+  localStorage.setItem("personalInfo", JSON.stringify(data));
+  alert("Information Saved!");
+}
+
+// Download PDF
+async function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const data = JSON.parse(localStorage.getItem("personalInfo"));
+
+  if (!data) {
+    alert("No data found!");
+    return;
+  }
+
+  let y = 20;
+  doc.setFontSize(16);
+  doc.text("Personal Information", 20, y);
+  y += 10;
+
+  if (data.photo) {
+    const imgType = data.photo.includes("png") ? "PNG" : "JPEG";
+    doc.addImage(data.photo, imgType, 150, 15, 40, 40);
+  }
+
+  doc.setFontSize(12);
+
+  const fields = {
+    "Full Name": data.fullName,
+    "Phone": data.phone,
+    "Email": data.email,
+    "Address": data.address,
+    "ID Number": data.idNumber,
+    "Other Info": data.otherInfo
+  };
+
+  for (const label in fields) {
+    const text = `${label}: ${fields[label] || ""}`;
+    const lines = doc.splitTextToSize(text, 170);
+    doc.text(lines, 20, y);
+    y += lines.length * 8;
+  }
+
+  doc.save("personal_information.pdf");
+}
+
+</script>
+
+</body>
+</html>
